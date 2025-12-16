@@ -72,7 +72,9 @@
     "apiKeyErrorText": "Please enter API Key",
     "modelErrorText": "Please select models",
     "deleteSuccess": "Deleted successfully",
-    "enterApiKey": "Enter API Key"
+    "enterApiKey": "Enter API Key",
+    "privateKey": "Private Key",
+    "enterPrivateKey": "Enter private key"
   },
   "mcp": {
     "inValidEmail": "Please enter a valid email address",

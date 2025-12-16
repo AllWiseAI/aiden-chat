@@ -24,6 +24,26 @@ import DownIcon from "../../icons/down.svg";
 import { ProviderIcon } from "./provider-icon";
 import { track, EVENTS } from "@/app/utils/analysis";
 
+const GonkaProvider: ProviderOption = {
+  itemId: "gonka",
+  protocol: "https",
+  provider: "gonka",
+  default_endpoint: "https://node01.gonka.team:8443",
+  id: 10000,
+  models_path: "",
+  logo_uri: null,
+  dark_logo_uri: null,
+  enabled: true,
+  models: [
+    {
+      value: "Qwen/Qwen3-235B-A22B-Instruct-2507-FP8",
+      label: "Qwen/Qwen3-235B-A22B-Instruct-2507-FP8",
+    },
+  ],
+  headers: {},
+  display: "Gonka",
+};
+
 export default function ModelList() {
   const modelList: ModelOption[] = useAppConfig((state) => state.models);
   const localProviders = useAppConfig((state) => state.localProviders);
@@ -50,7 +70,7 @@ export default function ModelList() {
     async function getProviderData() {
       const data = await getProviderList();
       if (data && data.length) {
-        setProviderList(data);
+        setProviderList([...data, GonkaProvider]);
       }
     }
     getProviderData();

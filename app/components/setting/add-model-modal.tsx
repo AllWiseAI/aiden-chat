@@ -28,11 +28,12 @@ import {
 import { fetch } from "@tauri-apps/api/http";
 import { useAppConfig } from "@/app/store";
 import { toast } from "@/app/utils/toast";
+import { getGonkaModels } from "@/app/services/model";
 
 interface ModelInfo {
   provider: string;
   apiKey: string;
-  models: [];
+  models: string[];
   customUrl: string;
 }
 
@@ -57,7 +58,7 @@ export function AddModelModal({
   const [isGettingModelLoading, setIsGettingModelLoading] = useState(false);
   const [isModelsError, setIsModelsError] = useState(false);
   const [isApiKeyError, setIsApiKeyError] = useState(false);
-  const [formData, setFormData, formDataRef] = useState({
+  const [formData, setFormData, formDataRef] = useState<ModelInfo>({
     provider: "",
     apiKey: "",
     models: [],
@@ -65,50 +66,38 @@ export function AddModelModal({
   });
 
   const providerList = useAppConfig((state) => state.providerList);
-  useEffect(() => {
-    if (providerList && providerList.length) {
-      if (!isEdit) {
-        setFormData({
-          provider: providerList[0].provider,
-          apiKey: "",
-          models: [],
-          customUrl: "",
-        });
-      }
-    }
-  }, [providerList]);
 
   useEffect(() => {
-    if (isEdit) {
-      initFormData();
+    if (!open) return;
+
+    if (isEdit && editInfo) {
+      const { apiKey, provider, models } = editInfo;
+      if (apiKey) {
+        setFormData({
+          provider: provider || "",
+          apiKey: apiKey,
+          models: models?.map((model) => model?.value) || [],
+          customUrl: "",
+        });
+        getModels();
+      }
+    } else if (!isEdit && providerList && providerList.length) {
+      setFormData({
+        provider: providerList[0].provider,
+        apiKey: "",
+        models: [],
+        customUrl: "",
+      });
+      setModelList([]);
     }
-  }, []);
+  }, [open, isEdit, editInfo, providerList]);
+
   useEffect(() => {
     const { models } = formDataRef.current;
     if (models.length) {
       setIsModelsError(false);
     }
   }, [formDataRef.current]);
-
-  const initFormData = () => {
-    const { apiKey, provider, models } = editInfo || {};
-    if (apiKey) {
-      // @ts-ignore
-      setFormData((prev) => {
-        const updatedFormData: ModelInfo = {
-          ...prev,
-          provider: provider || "",
-          apiKey: apiKey,
-          // @ts-ignore
-          models: models?.map((model) => model?.value),
-          customUrl: "",
-        };
-        getModels();
-
-        return updatedFormData;
-      });
-    }
-  };
 
   const handleConfirm = useCallback(() => {
     const { apiKey, models } = formDataRef.current;
@@ -201,6 +190,21 @@ export function AddModelModal({
   };
 
   const getModels = async () => {
+    if (formDataRef.current.provider === "gonka") {
+      setIsGettingModelLoading(true);
+      setIsModelsError(false);
+      try {
+        const models = await getGonkaModels();
+        setModelList(models);
+      } catch (error) {
+        toast.error("Failed to fetch gonka models: " + error);
+        console.error("Error fetching gonka models:", error);
+      } finally {
+        setIsGettingModelLoading(false);
+      }
+      return;
+    }
+
     const apiKey = formDataRef.current.apiKey;
     if (!apiKey) return;
     const providerInfo = providerList.find(
@@ -317,16 +321,22 @@ export function AddModelModal({
 
           <div className="flex gap-2 w-full">
             <Label
-              htmlFor="apiKey"
+              htmlFor="apiKey" // for Gonka provider, it's private key
               className="font-normal !gap-1 text-sm min-w-14"
             >
-              {tInner("model.apiKey")}
+              {formData.provider === "gonka"
+                ? tInner("model.privateKey")
+                : tInner("model.apiKey")}
             </Label>
             <div className="flex-1 w-full relative">
               <Password
                 id="apiKey"
                 type="apiKey"
-                placeholder={tInner("model.enterApiKey")}
+                placeholder={
+                  formData.provider === "gonka"
+                    ? tInner("model.enterPrivateKey")
+                    : tInner("model.enterApiKey")
+                }
                 className={clsx(
                   "!w-full h-9 !text-left !px-2.5 !py-2 !rounded-sm text-sm border border-[#E8ECEF] !dark:border-[#232627]",
                   isApiKeyError && "!border-[#EF466F]",

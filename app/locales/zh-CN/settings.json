@@ -72,7 +72,9 @@
     "apiKeyErrorText": "请输入 API Key",
     "modelErrorText": "请选择模型",
     "deleteSuccess": "删除成功",
-    "enterApiKey": "输入 API Key"
+    "enterApiKey": "输入 API Key",
+    "privateKey": "私钥",
+    "enterPrivateKey": "输入私钥"
   },
   "mcp": {
     "inValidEmail": "请输入有效的邮箱地址",
