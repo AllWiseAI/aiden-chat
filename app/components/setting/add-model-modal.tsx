@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import useState from "react-usestateref";
 import {
   Dialog,
@@ -285,6 +285,10 @@ export function AddModelModal({
     }
   };
 
+  const disabledSaveButton = useMemo(() => {
+    return isApiKeyError || isModelsError || isGettingModelLoading;
+  }, [isApiKeyError, isModelsError, isGettingModelLoading]);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -402,6 +406,7 @@ export function AddModelModal({
             className="flex-1 h-9 rounded-sm bg-[#00D47E] text-white dark:text-black px-2.5 py-2"
             onClick={handleConfirm}
             type="button"
+            disabled={disabledSaveButton}
           >
             {t("dialog.save")}
           </Button>

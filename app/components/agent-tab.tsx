@@ -299,7 +299,9 @@ export default function AgentTab() {
                       onClick={() => setShowModel(!showModel)}
                       className="min-h-[18px] text-xs text-[#101213] dark:text-[#E8ECEF] min-w-0 max-w-50 flex items-center"
                     >
-                      {getModelInfo(item.model.name)?.display}
+                      {item.model.apiKey
+                        ? item.model.name
+                        : getModelInfo(item.model.name)?.display}
                       {showModel ? (
                         <ArrowDownIcon className="size-4 shrink-0" />
                       ) : (

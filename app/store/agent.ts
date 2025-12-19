@@ -152,7 +152,8 @@ export const useAgentStore = createPersistStore(
         const { renderAgents, updateAgent } = get();
         const agents: Agent[] = renderAgents;
         agents.forEach((agent) => {
-          if (agent.model.provider === "gonka") return;
+          // return directly if the agent is using a custom model
+          if (agent.model.apiKey) return;
 
           if (models.every((m) => m.model !== agent.model.name)) {
             console.log("[agent handle default model]", agent.model);
