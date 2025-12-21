@@ -50,7 +50,7 @@ export default function ModelList() {
     async function getProviderData() {
       const data = await getProviderList();
       if (data && data.length) {
-        setProviderList([...data]);
+        setProviderList(data);
       }
     }
     getProviderData();
