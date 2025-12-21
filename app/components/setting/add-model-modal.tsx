@@ -28,7 +28,6 @@ import {
 import { fetch } from "@tauri-apps/api/http";
 import { useAppConfig } from "@/app/store";
 import { toast } from "@/app/utils/toast";
-import { getGonkaModels } from "@/app/services/model";
 
 interface ModelInfo {
   provider: string;
@@ -190,21 +189,6 @@ export function AddModelModal({
   };
 
   const getModels = async () => {
-    if (formDataRef.current.provider === "gonka") {
-      setIsGettingModelLoading(true);
-      setIsModelsError(false);
-      try {
-        const models = await getGonkaModels();
-        setModelList(models);
-      } catch (error) {
-        toast.error("Failed to fetch gonka models: " + error);
-        console.error("Error fetching gonka models:", error);
-      } finally {
-        setIsGettingModelLoading(false);
-      }
-      return;
-    }
-
     const apiKey = formDataRef.current.apiKey;
     if (!apiKey) return;
     const providerInfo = providerList.find(
@@ -325,22 +309,16 @@ export function AddModelModal({
 
           <div className="flex gap-2 w-full">
             <Label
-              htmlFor="apiKey" // for Gonka provider, it's private key
+              htmlFor="apiKey"
               className="font-normal !gap-1 text-sm min-w-14"
             >
-              {formData.provider === "gonka"
-                ? tInner("model.privateKey")
-                : tInner("model.apiKey")}
+              {tInner("model.apiKey")}
             </Label>
             <div className="flex-1 w-full relative">
               <Password
                 id="apiKey"
                 type="apiKey"
-                placeholder={
-                  formData.provider === "gonka"
-                    ? tInner("model.enterPrivateKey")
-                    : tInner("model.enterApiKey")
-                }
+                placeholder={tInner("model.enterApiKey")}
                 className={clsx(
                   "!w-full h-9 !text-left !px-2.5 !py-2 !rounded-sm text-sm border border-[#E8ECEF] !dark:border-[#232627]",
                   isApiKeyError && "!border-[#EF466F]",

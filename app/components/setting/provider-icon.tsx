@@ -6,7 +6,6 @@ import AnthropicIconDark from "@/app/icons/anthropic-dark.svg";
 import GoogleIcon from "@/app/icons/google.svg";
 import AidenLightIcon from "@/app/icons/default-aiden.svg";
 import AidenDarkIcon from "@/app/icons/logo-circle.svg";
-import GonkaIcon from "@/app/icons/gonka.svg";
 import clsx from "clsx";
 
 export function ProviderIcon({
@@ -31,9 +30,6 @@ export function ProviderIcon({
   }
   if (provider === "gemini") {
     return <GoogleIcon className={className} />;
-  }
-  if (provider === "gonka") {
-    return <GonkaIcon className={className} />;
   }
 
   return theme === Theme.Light ? (
