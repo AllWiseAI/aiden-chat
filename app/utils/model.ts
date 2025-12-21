@@ -190,3 +190,31 @@ export function isGPT4Model(modelName: string): boolean {
     !modelName.startsWith("gpt-4o-mini")
   );
 }
+
+/**
+ * Get model display text based on whether it has apiKey
+ * If model has apiKey, get label from formattedModelListMap, otherwise use default display
+ *
+ * @param modelItem Model item with model, provider, display, and optional apiKey
+ * @param formattedModelListMap Map of provider to formatted model list
+ * @returns Display text for the model
+ */
+export function getModelDisplayText(
+  modelItem: {
+    model: string;
+    provider: string;
+    display: string;
+    apiKey?: string | undefined;
+  },
+  formattedModelListMap: Record<string, { value: string; label: string }[]>,
+): string {
+  if (modelItem.apiKey) {
+    const modelName = modelItem.model.split(":")[1] ?? modelItem.model;
+    return (
+      formattedModelListMap[modelItem.provider]?.find(
+        (model) => model.value === modelName,
+      )?.label ?? modelItem.display
+    );
+  }
+  return modelItem.display;
+}

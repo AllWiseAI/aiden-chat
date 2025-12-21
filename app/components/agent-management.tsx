@@ -35,7 +35,7 @@ import { ProviderIcon } from "./setting/provider-icon";
 import { Input } from "./shadcn/input";
 import { Button } from "./shadcn/button";
 import { useTranslation } from "react-i18next";
-import { createAgent, useAgentStore } from "../store";
+import { createAgent, useAgentStore, useModelStore } from "../store";
 import {
   AgentTypeArr,
   Agent,
@@ -48,6 +48,7 @@ import { Theme } from "@/app/store";
 import { useTheme } from "../hooks/use-theme";
 import { useAppConfig } from "../store";
 import clsx from "clsx";
+import { getModelDisplayText } from "../utils/model";
 
 interface AgentItemProps {
   item: Agent;
@@ -124,6 +125,24 @@ function AgentEditDialog({
   const currentModel = useMemo(() => {
     return modelList.find((item) => item.model === newAgent.model.name);
   }, [newAgent.model, modelList]);
+  const formattedModelListMap = useModelStore(
+    (state) => state.formattedModelList,
+  );
+
+  const getDisplayText = useCallback(
+    (modelItem: ModelOption | UserModel): string => {
+      return getModelDisplayText(
+        {
+          model: modelItem.model,
+          provider: modelItem.provider,
+          display: modelItem.display,
+          apiKey: "apiKey" in modelItem ? modelItem.apiKey : undefined,
+        },
+        formattedModelListMap,
+      );
+    },
+    [formattedModelListMap],
+  );
 
   useEffect(() => {
     if (item) {
@@ -404,13 +423,13 @@ function AgentEditDialog({
                   {newAgent.type &&
                     currentModel &&
                     renderProviderIcon(currentModel)}
-                  {currentModel?.display}
+                  {currentModel && getDisplayText(currentModel)}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent className="min-h-10 max-h-50 border-[#E8ECEF] dark:border-[#232627]">
                 <SelectGroup className="space-y-1">
                   {modelList.map((item) => {
-                    if (item.model)
+                    if (item.model) {
                       return (
                         <SelectItem
                           key={item.model}
@@ -418,9 +437,10 @@ function AgentEditDialog({
                           className="h-9 hover:bg-[#F3F5F7]/50 dark:hover:bg-[#232627]/50"
                         >
                           {renderProviderIcon(item)}
-                          {item.display}
+                          {getDisplayText(item)}
                         </SelectItem>
                       );
+                    }
                   })}
                 </SelectGroup>
               </SelectContent>
