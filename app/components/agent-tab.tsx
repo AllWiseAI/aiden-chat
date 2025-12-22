@@ -311,7 +311,8 @@ export default function AgentTab() {
                             },
                             formattedModelListMap,
                           )
-                        : getModelInfo(item.model.name)?.display}
+                        : getModelInfo(item.model.name)?.display ??
+                          item.model.name}
                       {showModel ? (
                         <ArrowDownIcon className="size-4 shrink-0" />
                       ) : (
