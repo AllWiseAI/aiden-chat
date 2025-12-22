@@ -6,3 +6,4 @@ export * from "./auth";
 export * from "./setting";
 export * from "./task";
 export * from "./agent";
+export * from "./model";

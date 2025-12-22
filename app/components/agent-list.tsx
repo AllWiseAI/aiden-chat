@@ -1,14 +1,15 @@
-import { useAgentStore } from "../store";
+import { useAgentStore, useModelStore } from "../store";
 import Image from "next/image";
 import { Theme } from "@/app/store";
 import { useMemo, useCallback } from "react";
 import { useTheme } from "../hooks/use-theme";
 import { ProviderIcon } from "./setting/provider-icon";
 import { useAppConfig } from "../store";
-import { Agent, AgentSource } from "../typing";
+import { Agent, AgentSource, ModelOption } from "../typing";
 import { Switch } from "./shadcn/switch";
 import { Button } from "./shadcn/button";
 import { useTranslation } from "react-i18next";
+import { getModelDisplayText } from "../utils/model";
 
 interface AgentItemProps {
   item: Agent;
@@ -48,6 +49,25 @@ function AgentItem({ item, onEdit }: AgentItemProps) {
   const currentModel = useMemo(() => {
     return modelList.find((model) => model.model === item.model.name);
   }, [modelList, item.model.name]);
+
+  const formattedModelListMap = useModelStore(
+    (state) => state.formattedModelList,
+  );
+
+  const getDisplayText = useCallback(
+    (modelItem: ModelOption | UserModel): string => {
+      return getModelDisplayText(
+        {
+          model: modelItem.model,
+          provider: modelItem.provider,
+          display: modelItem.display,
+          apiKey: "apiKey" in modelItem ? modelItem.apiKey : undefined,
+        },
+        formattedModelListMap,
+      );
+    },
+    [formattedModelListMap],
+  );
 
   const handleSwitch = async (checked: boolean) => {
     if (checked !== item.enabled) {
@@ -120,7 +140,9 @@ function AgentItem({ item, onEdit }: AgentItemProps) {
       <div className="flex justify-between items-center">
         <div className="flex items-center gap-1 pl-1.5">
           <div className="shrink-0">{renderProviderIcon()}</div>
-          <p className="text-sm">{currentModel?.display}</p>
+          <p className="text-sm">
+            {currentModel ? getDisplayText(currentModel) : ""}
+          </p>
         </div>
         <Button
           onClick={() => onEdit(item)}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import useState from "react-usestateref";
 import {
   Dialog,
@@ -18,21 +18,14 @@ import { Label } from "@/app/components/shadcn/label";
 import { Password } from "@/app/components/password";
 import { ProviderSelect } from "./provider-select";
 import { MultiSelectDropdown } from "../shadcn/multi-select";
-import {
-  ProviderOption,
-  CustomModelOption,
-  GeminiModelOptions,
-  OpenAIModelOptions,
-  AnthropicModelOptions,
-} from "@/app/typing";
-import { fetch } from "@tauri-apps/api/http";
-import { useAppConfig } from "@/app/store";
+import { ProviderOption, CustomModelOption } from "@/app/typing";
+import { useAppConfig, useModelStore } from "@/app/store";
 import { toast } from "@/app/utils/toast";
 
 interface ModelInfo {
   provider: string;
   apiKey: string;
-  models: [];
+  models: string[];
   customUrl: string;
 }
 
@@ -53,11 +46,9 @@ export function AddModelModal({
   onOpenChange,
 }: AddModelModalProps) {
   const { t: tInner } = useTranslation("settings");
-  const [modelList, setModelList] = useState<CustomModelOption[]>([]);
-  const [isGettingModelLoading, setIsGettingModelLoading] = useState(false);
   const [isModelsError, setIsModelsError] = useState(false);
   const [isApiKeyError, setIsApiKeyError] = useState(false);
-  const [formData, setFormData, formDataRef] = useState({
+  const [formData, setFormData, formDataRef] = useState<ModelInfo>({
     provider: "",
     apiKey: "",
     models: [],
@@ -65,50 +56,55 @@ export function AddModelModal({
   });
 
   const providerList = useAppConfig((state) => state.providerList);
+  const formattedModelListMap = useModelStore(
+    (state) => state.formattedModelList,
+  );
+  const isGettingModelLoading = useModelStore((state) => state.isLoading);
+  const getModels = useModelStore((state) => state.getModels);
+  const clearModelList = useModelStore((state) => state.clearModelList);
+
+  const formattedModelList = useMemo(() => {
+    return formattedModelListMap[formData.provider] || [];
+  }, [formattedModelListMap, formData.provider]);
+
   useEffect(() => {
-    if (providerList && providerList.length) {
-      if (!isEdit) {
+    if (!open) return;
+
+    if (isEdit && editInfo) {
+      const { apiKey, provider, models } = editInfo;
+      if (apiKey) {
         setFormData({
-          provider: providerList[0].provider,
-          apiKey: "",
-          models: [],
-          customUrl: "",
-        });
-      }
-    }
-  }, [providerList]);
-
-  useEffect(() => {
-    if (isEdit) {
-      initFormData();
-    }
-  }, []);
-  useEffect(() => {
-    const { models } = formDataRef.current;
-    if (models.length) {
-      setIsModelsError(false);
-    }
-  }, [formDataRef.current]);
-
-  const initFormData = () => {
-    const { apiKey, provider, models } = editInfo || {};
-    if (apiKey) {
-      // @ts-ignore
-      setFormData((prev) => {
-        const updatedFormData: ModelInfo = {
-          ...prev,
           provider: provider || "",
           apiKey: apiKey,
-          // @ts-ignore
-          models: models?.map((model) => model?.value),
+          models: models?.map((model) => model?.value) || [],
           customUrl: "",
-        };
-        getModels();
-
-        return updatedFormData;
+        });
+        getModels(provider || "", apiKey, providerList);
+      }
+    } else if (!isEdit && providerList && providerList.length) {
+      setFormData({
+        provider: providerList[0].provider,
+        apiKey: "",
+        models: [],
+        customUrl: "",
       });
+      clearModelList();
     }
-  };
+  }, [
+    open,
+    isEdit,
+    editInfo,
+    providerList,
+    getModels,
+    clearModelList,
+    setFormData,
+  ]);
+
+  useEffect(() => {
+    if (formData.models.length) {
+      setIsModelsError(false);
+    }
+  }, [formData.models]);
 
   const handleConfirm = useCallback(() => {
     const { apiKey, models } = formDataRef.current;
@@ -129,7 +125,9 @@ export function AddModelModal({
         ...editInfo,
         // @ts-ignore
         models: formDataRef.current.models.map((model: string) =>
-          modelList.find((item: CustomModelOption) => item.value === model),
+          formattedModelList.find(
+            (item: CustomModelOption) => item.value === model,
+          ),
         ),
         apiKey: formDataRef.current.apiKey,
       });
@@ -140,110 +138,25 @@ export function AddModelModal({
         ),
         // @ts-ignore
         models: formDataRef.current.models.map((model: string) =>
-          modelList.find((item: CustomModelOption) => item.value === model),
+          formattedModelList.find(
+            (item: CustomModelOption) => item.value === model,
+          ),
         ),
         apiKey: formDataRef.current.apiKey,
       });
     }
     toast.success(tInner("model.saveSuccess"));
     onOpenChange?.(false);
-  }, [formDataRef.current, modelList, isModelsError, isApiKeyError]);
-
-  const filterGeminiModels = (models: GeminiModelOptions[]) => {
-    const filteredModels = models.filter(
-      (item) =>
-        !item.name.includes("gemma") &&
-        item.supportedGenerationMethods!.includes("generateContent"),
-    );
-    return filteredModels;
-  };
-
-  const formatProviderModels = (
-    providerInfo: ProviderOption,
-    modelsData: [],
-  ) => {
-    const { provider } = providerInfo || {};
-    if (provider === "openai") {
-      return modelsData.map((model: OpenAIModelOptions) => ({
-        value: model.id,
-        label: model.id,
-      }));
-    }
-
-    if (provider === "anthropic") {
-      return modelsData.map((model: AnthropicModelOptions) => ({
-        value: model.id,
-        label: model.display_name,
-      }));
-    }
-
-    if (provider === "gemini") {
-      const filteredModels = filterGeminiModels(modelsData);
-      return filteredModels.map((model: GeminiModelOptions) => ({
-        value: model.name,
-        label: model.displayName,
-      }));
-    }
-
-    return [];
-  };
-
-  const formatProviderToken = (providerInfo: ProviderOption) => {
-    const { provider } = providerInfo || {};
-    if (provider === "openai") {
-      return `Bearer ${formDataRef.current.apiKey}`;
-    }
-
-    if (provider === "anthropic") {
-      return formDataRef.current.apiKey;
-    }
-    return formDataRef.current.apiKey;
-  };
-
-  const getModels = async () => {
-    const apiKey = formDataRef.current.apiKey;
-    if (!apiKey) return;
-    const providerInfo = providerList.find(
-      (provider) => provider.provider === formDataRef.current.provider,
-    );
-    const { default_endpoint, models_path, headers = {} } = providerInfo || {};
-    const requestUrl = `${default_endpoint}${models_path}`;
-    const replacedHeaders = Object.fromEntries(
-      Object.entries(headers).map(([key, value]) => [
-        key,
-        // @ts-ignore
-        value.includes("api-key") ? formatProviderToken(providerInfo) : value,
-      ]),
-    );
-    setIsGettingModelLoading(true);
-    setIsModelsError(false);
-    try {
-      const modelsReturn = await fetch(requestUrl, {
-        method: "GET",
-        headers: replacedHeaders,
-      });
-      setIsGettingModelLoading(false);
-      const { data, status } = modelsReturn;
-      if (status === 200) {
-        const models = formatProviderModels(
-          // @ts-ignore
-          providerInfo,
-          // @ts-ignore
-          data.data || data.models || [],
-        );
-        if (models.length) {
-          setModelList(models);
-        }
-      } else {
-        toast.error("Failed to get models, status code is " + status);
-      }
-    } catch (error) {
-      setModelList([]);
-      setIsGettingModelLoading(false);
-      toast.error(error as string);
-      console.error("Error fetching models:", error);
-    }
-  };
+  }, [
+    formDataRef,
+    isEdit,
+    tInner,
+    onOpenChange,
+    onConfirm,
+    editInfo,
+    formattedModelList,
+    providerList,
+  ]);
 
   const handleApiKeyChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData((prev) => ({
@@ -258,7 +171,7 @@ export function AddModelModal({
       ["apiKey"]: "",
       ["models"]: [],
     }));
-    setModelList([]);
+    clearModelList();
     setFormData((prev) => ({
       ...prev,
       ["provider"]: provider?.provider,
@@ -274,12 +187,16 @@ export function AddModelModal({
   };
 
   const handleApiKeyBlur = () => {
-    const { apiKey } = formDataRef.current;
+    const { apiKey, provider } = formDataRef.current;
     if (apiKey) {
       setIsApiKeyError(false);
-      getModels();
+      getModels(provider, apiKey, providerList);
     }
   };
+
+  const disabledSaveButton = useMemo(() => {
+    return isApiKeyError || isModelsError || isGettingModelLoading;
+  }, [isApiKeyError, isModelsError, isGettingModelLoading]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -363,7 +280,7 @@ export function AddModelModal({
                     className={clsx("flex-1 w-full max-w-full border-0")}
                     provider={formData.provider}
                     value={formData.models}
-                    options={modelList}
+                    options={formattedModelList}
                     onChange={handleModelsChange}
                     loading={isGettingModelLoading}
                   />
@@ -392,6 +309,7 @@ export function AddModelModal({
             className="flex-1 h-9 rounded-sm bg-[#00D47E] text-white dark:text-black px-2.5 py-2"
             onClick={handleConfirm}
             type="button"
+            disabled={disabledSaveButton}
           >
             {t("dialog.save")}
           </Button>

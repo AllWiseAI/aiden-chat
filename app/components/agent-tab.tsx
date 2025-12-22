@@ -9,7 +9,7 @@ import {
   HoverCardContent,
 } from "./shadcn/hover-card";
 import { Tooltip, TooltipTrigger, TooltipContent } from "./shadcn/tooltip";
-import { useAppConfig, useAgentStore } from "../store";
+import { useAppConfig, useAgentStore, useModelStore } from "../store";
 import { Path } from "../constant";
 import { Agent } from "../typing";
 import { INNER_PROVIDER_NAME } from "@/app/constant";
@@ -22,6 +22,7 @@ import ArrowRightIcon from "@/app/icons/arrow-right.svg";
 import MoreIcon from "../icons/more.svg";
 import BlockIcon from "../icons/block.svg";
 import clsx from "clsx";
+import { getModelDisplayText } from "../utils/model";
 
 function AgentModel({ show, item }: { show: boolean; item: Agent }) {
   const navigate = useNavigate();
@@ -111,9 +112,7 @@ function AgentModel({ show, item }: { show: boolean; item: Agent }) {
     const newAgent = {
       ...item,
       model: {
-        name: res.apiKey
-          ? res.models.find((item) => item.value === model)!.label
-          : model,
+        name: res.apiKey ? model.split(":")[1] ?? model : model,
         provider: res.provider,
         endpoint: res.apiKey ? res.default_endpoint : res.endpoint,
         apiKey: res.apiKey ?? undefined,
@@ -228,6 +227,9 @@ export default function AgentTab() {
     s.getModelInfo,
     s.initModelList,
   ]);
+  const formattedModelListMap = useModelStore(
+    (state) => state.formattedModelList,
+  );
   const [showModel, setShowModel] = useState(false);
   const MAX_AGENT_COUNT = 10;
   const { t } = useTranslation("settings");
@@ -299,7 +301,18 @@ export default function AgentTab() {
                       onClick={() => setShowModel(!showModel)}
                       className="min-h-[18px] text-xs text-[#101213] dark:text-[#E8ECEF] min-w-0 max-w-50 flex items-center"
                     >
-                      {getModelInfo(item.model.name)?.display}
+                      {item.model.apiKey
+                        ? getModelDisplayText(
+                            {
+                              model: item.model.name,
+                              provider: item.model.provider,
+                              display: item.model.name,
+                              apiKey: item.model.apiKey,
+                            },
+                            formattedModelListMap,
+                          )
+                        : getModelInfo(item.model.name)?.display ??
+                          item.model.name}
                       {showModel ? (
                         <ArrowDownIcon className="size-4 shrink-0" />
                       ) : (
